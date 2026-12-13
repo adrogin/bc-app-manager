@@ -1,0 +1,451 @@
+{
+  "name": "bc-extension-manager",
+  "displayName": "BC Extension Manager",
+  "description": "Manage Business Central apps across SaaS and OnPrem environments: dependency graph, install, uninstall, publish and unpublish with dependency impact analysis.",
+  "version": "0.1.0",
+  "publisher": "bc-extension-manager",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "main": "./out/src/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Environments defined in workspace settings are ignored until the workspace is trusted.",
+      "restrictedConfigurations": [
+        "bcExtMgr.environments"
+      ]
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "bcExtMgr",
+          "title": "BC Extension Manager",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "bcExtMgr": [
+        {
+          "id": "bcExtMgr.environments",
+          "name": "Environments"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "bcExtMgr.environments",
+        "contents": "No Business Central environments configured.\n[Add Environment](command:bcExtMgr.addEnvironment)\n[Initialize Configuration](command:bcExtMgr.initializeConfiguration)\nAdds a sample SaaS or OnPrem environment to settings.json and opens it for editing."
+      }
+    ],
+    "commands": [
+      {
+        "command": "bcExtMgr.addEnvironment",
+        "title": "Add Environment",
+        "category": "BC",
+        "icon": "$(add)"
+      },
+      {
+        "command": "bcExtMgr.initializeConfiguration",
+        "title": "Initialize Configuration",
+        "category": "BC",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "bcExtMgr.editEnvironments",
+        "title": "Edit Environments in Settings",
+        "category": "BC",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "bcExtMgr.removeEnvironment",
+        "title": "Delete Environment",
+        "category": "BC",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "bcExtMgr.setCredential",
+        "title": "Set Credential",
+        "category": "BC",
+        "icon": "$(key)"
+      },
+      {
+        "command": "bcExtMgr.signOut",
+        "title": "Sign Out",
+        "category": "BC"
+      },
+      {
+        "command": "bcExtMgr.testConnection",
+        "title": "Test Connection",
+        "category": "BC",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "bcExtMgr.refresh",
+        "title": "Refresh Apps",
+        "category": "BC",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "bcExtMgr.refreshAll",
+        "title": "Refresh All Environments",
+        "category": "BC",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "bcExtMgr.showGraph",
+        "title": "Show Dependency Graph",
+        "category": "BC",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "bcExtMgr.installApp",
+        "title": "Install App",
+        "category": "BC",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "bcExtMgr.installAppById",
+        "title": "Install App by ID",
+        "category": "BC"
+      },
+      {
+        "command": "bcExtMgr.uninstallApp",
+        "title": "Uninstall App",
+        "category": "BC",
+        "icon": "$(close)"
+      },
+      {
+        "command": "bcExtMgr.uninstallAppDeleteData",
+        "title": "Uninstall App and Delete Data",
+        "category": "BC"
+      },
+      {
+        "command": "bcExtMgr.unpublishApp",
+        "title": "Unpublish App",
+        "category": "BC",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "bcExtMgr.publishAppFile",
+        "title": "Publish App File...",
+        "category": "BC",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "bcExtMgr.exportGraph",
+        "title": "Export Dependency Graph (Mermaid)",
+        "category": "BC"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "bcExtMgr.addEnvironment",
+          "when": "view == bcExtMgr.environments",
+          "group": "navigation@1"
+        },
+        {
+          "command": "bcExtMgr.refreshAll",
+          "when": "view == bcExtMgr.environments",
+          "group": "navigation@2"
+        },
+        {
+          "command": "bcExtMgr.editEnvironments",
+          "when": "view == bcExtMgr.environments",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "bcExtMgr.showGraph",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^(environment|app)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "bcExtMgr.refresh",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "inline@2"
+        },
+        {
+          "command": "bcExtMgr.publishAppFile",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment.*canPublish/",
+          "group": "1_ops@1"
+        },
+        {
+          "command": "bcExtMgr.installAppById",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment.*saas.*canInstall/",
+          "group": "1_ops@2"
+        },
+        {
+          "command": "bcExtMgr.testConnection",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "2_conn@1"
+        },
+        {
+          "command": "bcExtMgr.setCredential",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "2_conn@2"
+        },
+        {
+          "command": "bcExtMgr.signOut",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "2_conn@3"
+        },
+        {
+          "command": "bcExtMgr.installApp",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^app.*canInstall/",
+          "group": "1_ops@1"
+        },
+        {
+          "command": "bcExtMgr.uninstallApp",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^app.*canUninstall/",
+          "group": "1_ops@2"
+        },
+        {
+          "command": "bcExtMgr.uninstallAppDeleteData",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^app.*canDeleteData/",
+          "group": "1_ops@3"
+        },
+        {
+          "command": "bcExtMgr.unpublishApp",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^app.*canUnpublish/",
+          "group": "1_ops@4"
+        },
+        {
+          "command": "bcExtMgr.editEnvironments",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "9_config@1"
+        },
+        {
+          "command": "bcExtMgr.removeEnvironment",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "9_config@2"
+        },
+        {
+          "command": "bcExtMgr.removeEnvironment",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "group": "inline@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "bcExtMgr.publishAppFile",
+          "when": "resourceExtname == .app",
+          "group": "bcExtMgr@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "bcExtMgr.installApp",
+          "when": "false"
+        },
+        {
+          "command": "bcExtMgr.uninstallApp",
+          "when": "false"
+        },
+        {
+          "command": "bcExtMgr.uninstallAppDeleteData",
+          "when": "false"
+        },
+        {
+          "command": "bcExtMgr.unpublishApp",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "BC Extension Manager",
+      "properties": {
+        "bcExtMgr.environments": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "Business Central environments. Never put secrets here: use **BC: Set Credential**.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Stable id; keys secrets and caches."
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "saas",
+                  "onprem"
+                ]
+              },
+              "credentialProvider": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "tenantId": {
+                "type": "string",
+                "description": "SaaS: Entra ID tenant (GUID or domain)."
+              },
+              "environmentName": {
+                "type": "string",
+                "description": "SaaS: environment name."
+              },
+              "authFlow": {
+                "type": "string",
+                "enum": [
+                  "vscodeMicrosoft",
+                  "clientCredentials"
+                ]
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "baseUrl": {
+                "type": "string",
+                "description": "OnPrem: https://server"
+              },
+              "serverInstance": {
+                "type": "string"
+              },
+              "tenant": {
+                "type": "string"
+              },
+              "companyId": {
+                "type": "string"
+              },
+              "apiPort": {
+                "type": "number"
+              },
+              "devPort": {
+                "type": "number"
+              },
+              "authType": {
+                "type": "string",
+                "enum": [
+                  "UserPassword",
+                  "Windows",
+                  "EntraId"
+                ]
+              },
+              "userName": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bcExtMgr.defaultCredentialProvider": {
+          "type": "string",
+          "default": "vscode-secret-storage",
+          "description": "Credential provider used for new environments."
+        },
+        "bcExtMgr.dependencyResolvers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "symbolManifest"
+          ],
+          "description": "Dependency resolvers, tried in order."
+        },
+        "bcExtMgr.graph.layoutEngine": {
+          "type": "string",
+          "default": "mermaid"
+        },
+        "bcExtMgr.graph.canvas": {
+          "type": "string",
+          "default": "vscode-webview"
+        },
+        "bcExtMgr.graph.hideMicrosoftApps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Collapse Microsoft apps into one node in the graph."
+        },
+        "bcExtMgr.protectedApps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "App ids or publisher names that can never be removed. Microsoft apps can be removed unless listed here; add \"Microsoft\" to protect all of them."
+        },
+        "bcExtMgr.maxSnapshotAgeMinutes": {
+          "type": "number",
+          "default": 5,
+          "description": "Refresh before planning when the snapshot is older than this."
+        },
+        "bcExtMgr.dryRun": {
+          "type": "boolean",
+          "default": false,
+          "description": "Build, highlight and log plans without executing them."
+        },
+        "bcExtMgr.saas.adminApiVersion": {
+          "type": "string",
+          "default": "v2.29",
+          "description": "Admin Center API version segment. pteInstall needs v2.29 or later."
+        },
+        "bcExtMgr.autoRefreshMinutes": {
+          "type": "number",
+          "default": 0,
+          "description": "Refresh environments in the background when their snapshot is older than this. 0 turns it off."
+        },
+        "bcExtMgr.requestTimeoutSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 0,
+          "maximum": 300,
+          "markdownDescription": "How long read requests (listing apps, downloading symbols) wait for the server to start answering, and then for each further part of the response, before giving up. `0` keeps Node's default of 5 minutes; values are limited to 5–300. Install, uninstall and publish are not affected: they can legitimately take minutes."
+        },
+        "bcExtMgr.timeoutBackoffMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "markdownDescription": "After a refresh times out, automatic refreshes of that environment (auto-refresh and loading the Environments view) pause for this long, doubling with each further timeout up to 60 minutes. A server that does not answer usually keeps working on the abandoned request, so retrying adds load. Manual Refresh always runs. `0` turns this off."
+        },
+        "bcExtMgr.concurrency": {
+          "type": "number",
+          "default": 4,
+          "description": "Maximum parallel requests per environment."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p . && node scripts/copy-media.js",
+    "watch": "tsc -w -p .",
+    "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
+    "package": "npx @vscode/vsce package",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "mermaid": "^11.4.0",
+    "typescript": "^5.5.0"
+  }
+}

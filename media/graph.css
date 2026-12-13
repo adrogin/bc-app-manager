@@ -1,0 +1,66 @@
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+#title { font-weight: 600; }
+#subtitle { color: var(--vscode-descriptionForeground); font-size: 0.9em; }
+.tools button, #menu button {
+  font: inherit;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  border: none;
+  padding: 3px 9px;
+  margin-left: 4px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.tools button:hover, #menu button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+#legend {
+  padding: 4px 12px;
+  font-size: 0.85em;
+  color: var(--vscode-descriptionForeground);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sw { display: inline-block; width: 12px; height: 12px; border: 1px solid; margin-left: 8px; }
+.sw.normal { background: #e8f1fb; border-color: #3b78c4; }
+.sw.notInstalled { background: #f4f4f4; border: 1px dashed #888; }
+.sw.unresolved { background: #e8f1fb; border: 1px dashed #3b78c4; }
+.sw.missing { background: #fff4e5; border: 1px dashed #d97706; }
+.sw.target { background: #f8b4b0; border: 2px solid #8e1b10; }
+.sw.impacted { background: #fde2e1; border: 2px solid #c0392b; }
+#viewport { flex: 1; overflow: hidden; position: relative; cursor: grab; }
+#viewport.dragging { cursor: grabbing; }
+#stage { transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+g.node.clickable { cursor: pointer; }
+#menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 200px;
+  background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+  color: var(--vscode-menu-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border));
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow);
+  padding: 4px 0;
+}
+#menu .menu-head { padding: 4px 10px; font-weight: 600; }
+#menu button { display: block; width: 100%; text-align: left; margin: 0; background: transparent; color: inherit; }
+#menu button:hover { background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground)); }
+#menu button.danger { color: var(--vscode-errorForeground); }
