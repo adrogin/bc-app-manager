@@ -1,4 +1,13 @@
 body {
+  /* Graph colours from the VS Code theme; fallbacks for previews outside VS Code. */
+  --g-fg: var(--vscode-editor-foreground, #333333);
+  --g-bg: var(--vscode-editor-background, #ffffff);
+  --g-muted: var(--vscode-descriptionForeground, #717171);
+  --g-border: var(--vscode-panel-border, #d4d4d4);
+  --g-blue: var(--vscode-charts-blue, #1a85ff);
+  --g-orange: var(--vscode-charts-orange, #d18616);
+  --g-red: var(--vscode-charts-red, #e51400);
+  --g-focus: var(--vscode-focusBorder, #0090f1);
   margin: 0;
   padding: 0;
   color: var(--vscode-foreground);
@@ -39,17 +48,44 @@ header {
   align-items: center;
   flex-wrap: wrap;
 }
-.sw { display: inline-block; width: 12px; height: 12px; border: 1px solid; margin-left: 8px; }
-.sw.normal { background: #e8f1fb; border-color: #3b78c4; }
-.sw.notInstalled { background: #f4f4f4; border: 1px dashed #888; }
-.sw.unresolved { background: #e8f1fb; border: 1px dashed #3b78c4; }
-.sw.missing { background: #fff4e5; border: 1px dashed #d97706; }
-.sw.target { background: #f8b4b0; border: 2px solid #8e1b10; }
-.sw.impacted { background: #fde2e1; border: 2px solid #c0392b; }
+.sw { display: inline-block; width: 12px; height: 12px; border: 1px solid; margin-left: 8px; box-sizing: border-box; }
+.sw.normal { background: color-mix(in srgb, var(--g-blue) 25%, var(--g-bg)); border-color: var(--g-blue); }
+.sw.notInstalled { background: var(--g-bg); border-color: var(--g-muted); }
+.sw.unresolved { background: transparent; border: 1px dashed var(--g-fg); }
+.sw.missing { background: color-mix(in srgb, var(--g-orange) 18%, var(--g-bg)); border: 1px dashed var(--g-orange); }
+.sw.target { background: color-mix(in srgb, var(--g-red) 45%, var(--g-bg)); border: 2px solid var(--g-red); }
+.sw.impacted { background: color-mix(in srgb, var(--g-red) 18%, var(--g-bg)); border: 2px solid var(--g-red); }
 #viewport { flex: 1; overflow: hidden; position: relative; cursor: grab; }
 #viewport.dragging { cursor: grabbing; }
 #stage { transform-origin: 0 0; position: absolute; left: 0; top: 0; }
 g.node.clickable { cursor: pointer; }
+
+/*
+ * Graph styling. Mermaid's own theme rules are id-scoped, so these use !important. Node classes come from
+ * mermaidLayout.ts: a state, optionally "unresolved", optionally a highlight; later rules win.
+ */
+#stage span, #stage .label, #stage .nodeLabel { color: var(--g-fg) !important; }
+#stage .cluster rect { fill: color-mix(in srgb, var(--g-fg) 4%, transparent) !important; stroke: var(--g-border) !important; }
+#stage .cluster-label span { color: var(--g-muted) !important; }
+#stage .flowchart-link { stroke: var(--g-muted) !important; }
+#stage .marker path, #stage .arrowMarkerPath { fill: var(--g-muted) !important; stroke: var(--g-muted) !important; }
+#stage .edgeLabel, #stage .edgeLabel p, #stage .labelBkg { background-color: var(--g-bg) !important; }
+#stage .edgeLabel span { color: var(--g-orange) !important; }
+#stage .edgeLabel rect { fill: var(--g-bg) !important; }
+
+#stage g.node > .label-container { stroke-width: 1px !important; }
+/* State */
+#stage g.node.normal > .label-container { fill: color-mix(in srgb, var(--g-blue) 25%, var(--g-bg)) !important; stroke: var(--g-blue) !important; }
+#stage g.node.notInstalled > .label-container { fill: var(--g-bg) !important; stroke: var(--g-muted) !important; }
+#stage g.node.notInstalled .nodeLabel { color: var(--g-muted) !important; }
+#stage g.node.missing > .label-container { fill: color-mix(in srgb, var(--g-orange) 18%, var(--g-bg)) !important; stroke: var(--g-orange) !important; stroke-dasharray: 3 3 !important; }
+#stage g.node.microsoft > .label-container { fill: color-mix(in srgb, var(--g-muted) 22%, var(--g-bg)) !important; stroke: var(--g-muted) !important; }
+/* Dependencies unknown: keeps the state's colours */
+#stage g.node.unresolved > .label-container { stroke-dasharray: 6 3 !important; }
+/* Highlights while confirming an operation */
+#stage g.node.impacted > .label-container { fill: color-mix(in srgb, var(--g-red) 18%, var(--g-bg)) !important; stroke: var(--g-red) !important; stroke-width: 2px !important; }
+#stage g.node.target > .label-container { fill: color-mix(in srgb, var(--g-red) 45%, var(--g-bg)) !important; stroke: var(--g-red) !important; stroke-width: 3px !important; }
+#stage g.node.selected > .label-container { stroke: var(--g-focus) !important; stroke-width: 3px !important; }
 #menu {
   position: fixed;
   z-index: 10;
@@ -64,3 +100,5 @@ g.node.clickable { cursor: pointer; }
 #menu button { display: block; width: 100%; text-align: left; margin: 0; background: transparent; color: inherit; }
 #menu button:hover { background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground)); }
 #menu button.danger { color: var(--vscode-errorForeground); }
+/* Never clip a label if the webview renders text wider than Mermaid measured it. */
+#stage foreignObject { overflow: visible; }
