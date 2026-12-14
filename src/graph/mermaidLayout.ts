@@ -3,16 +3,11 @@ import { IGraphLayoutEngine, LayoutNodeInfo, LayoutOptions, MermaidLayoutResult 
 
 const MICROSOFT = 'microsoft';
 
-const CLASS_DEFS = [
-  'classDef normal fill:#e8f1fb,stroke:#3b78c4,color:#1b1b1b',
-  'classDef notInstalled fill:#f4f4f4,stroke:#888888,color:#1b1b1b,stroke-dasharray:4 3',
-  'classDef unresolved fill:#e8f1fb,stroke:#3b78c4,color:#1b1b1b,stroke-dasharray:6 3',
-  'classDef missing fill:#fff4e5,stroke:#d97706,color:#1b1b1b,stroke-dasharray:3 3',
-  'classDef microsoft fill:#eeeeee,stroke:#999999,color:#333333',
-  'classDef impacted fill:#fde2e1,stroke:#c0392b,color:#1b1b1b,stroke-width:2px',
-  'classDef target fill:#f8b4b0,stroke:#8e1b10,color:#1b1b1b,stroke-width:3px',
-  'classDef selected stroke:#2563eb,stroke-width:3px',
-];
+/**
+ * Node classes, in increasing precedence: state (normal, notInstalled, missing), then unresolved, then a
+ * highlight (impacted, target, selected). No classDef: the canvas colours them from the VS Code theme
+ * (media/graph.css); Mermaid keeps the class names on the nodes.
+ */
 
 /** Emits a Mermaid `flowchart LR`; Mermaid itself does the layout and rendering in the canvas. */
 export class MermaidLayoutEngine implements IGraphLayoutEngine {
@@ -72,7 +67,7 @@ export function buildMermaid(graph: DependencyGraph, opts: LayoutOptions): Merma
     }
     for (const id of ids) {
       const info = nodes[id];
-      lines.push(`${cluster ? '    ' : '  '}${id}["${esc(info.name)}<br/><small>${esc(info.version)}</small>"]`);
+      lines.push(`${cluster ? '    ' : '  '}${id}["${wrapLabel(info.name).map(esc).join('<br/>')}<br/><small>${esc(info.version)}</small>"]`);
     }
     if (cluster) {
       lines.push('  end');
@@ -99,8 +94,7 @@ export function buildMermaid(graph: DependencyGraph, opts: LayoutOptions): Merma
     lines.push(e.satisfied ? `  ${from} --> ${to}` : `  ${from} -.->|"needs ${esc(e.minVersion)}"| ${to}`);
   }
 
-  // Styles: base style first, highlight after so it wins.
-  lines.push(...CLASS_DEFS.map(c => `  ${c}`));
+  // Classes: state first, unknown dependencies next, highlight last (the canvas CSS gives later ones precedence).
   const groups = new Map<string, string[]>();
   const add = (cls: string, id: string): void => {
     const list = groups.get(cls) ?? [];
@@ -112,7 +106,11 @@ export function buildMermaid(graph: DependencyGraph, opts: LayoutOptions): Merma
       add('microsoft', id);
       continue;
     }
-    add(graph.get(info.key)!.style, id);
+    const n = graph.get(info.key)!;
+    add(n.style, id);
+    if (!n.missing && n.app.dependencySource === 'unknown') {
+      add('unresolved', id);
+    }
   }
   for (const [key, hl] of opts.highlights ?? []) {
     const id = idOf.get(key);
@@ -161,6 +159,46 @@ function visibleKeys(graph: DependencyGraph, opts: LayoutOptions): Set<string> {
     }));
   }
   return keys;
+}
+
+/** Characters per label line; about 200 px in Mermaid's default font. */
+export const LABEL_WIDTH = 24;
+
+/**
+ * Breaks a name into lines of at most `width` characters: at spaces, then after "_", "-" or ".",
+ * then anywhere. Done here rather than by Mermaid, whose text measurement can disagree with the
+ * webview's rendering and clip the label.
+ */
+export function wrapLabel(name: string, width = LABEL_WIDTH): string[] {
+  // Pieces that fit on a line; `space` says whether a space preceded the piece in the name.
+  const pieces: { text: string; space: boolean }[] = [];
+  name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .forEach((word, w) => {
+      const parts = word.length <= width ? [word] : word.split(/(?<=[_\-.])/);
+      parts.forEach((part, p) => {
+        for (let i = 0; i < part.length; i += width) {
+          pieces.push({ text: part.slice(i, i + width), space: w > 0 && p === 0 && i === 0 });
+        }
+      });
+    });
+  const lines: string[] = [];
+  let line = '';
+  for (const { text, space } of pieces) {
+    const joined = line ? line + (space ? ' ' : '') + text : text;
+    if (line && joined.length > width) {
+      lines.push(line);
+      line = text;
+    } else {
+      line = joined;
+    }
+  }
+  if (line) {
+    lines.push(line);
+  }
+  return lines.length ? lines : [name];
 }
 
 /** Escapes text for a quoted Mermaid label. */

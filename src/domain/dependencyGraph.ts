@@ -1,7 +1,8 @@
 import { AppDependencyRef, AppInfo, appKey, isInstalledState } from './types';
 import { compareVersions, satisfies } from './version';
 
-export type NodeStyle = 'normal' | 'microsoft' | 'unresolved' | 'notInstalled' | 'missing';
+/** Base style by state. Publisher and unknown dependencies are shown separately, so they never hide the state. */
+export type NodeStyle = 'normal' | 'notInstalled' | 'missing';
 
 export interface GraphNode {
   /** id@version, or id@missing for a dependency that is not published. */
@@ -41,13 +42,7 @@ export class DependencyGraph {
         app,
         installed,
         missing: false,
-        style: app.isMicrosoft
-          ? 'microsoft'
-          : app.dependencySource === 'unknown'
-            ? 'unresolved'
-            : installed
-              ? 'normal'
-              : 'notInstalled',
+        style: installed ? 'normal' : 'notInstalled',
       };
       this.addNode(node);
     }

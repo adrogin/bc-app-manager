@@ -18,7 +18,10 @@
   let nodes = {};
   let actions = {};
   let seq = 0;
+  /** Identifies which nodes are shown; the view is fitted again only when it changes. */
+  let shownKey;
   const view = { x: 16, y: 16, scale: 1 };
+  const MARGIN = 16;
 
   const LABELS = {
     focus: 'Focus on this app',
@@ -52,7 +55,15 @@
       }
       stage.innerHTML = svg;
       bindNodes();
-      apply();
+      // A new set of nodes (focus, Show all, Microsoft toggle) is fitted into the window; a re-render of
+      // the same nodes (highlights while confirming an operation) keeps the user's pan and zoom.
+      const key = Object.keys(nodes).sort().join('|');
+      if (key !== shownKey) {
+        shownKey = key;
+        fit();
+      } else {
+        apply();
+      }
     } catch (err) {
       stage.textContent = 'Could not render the graph: ' + (err && err.message ? err.message : String(err));
     }
@@ -126,6 +137,28 @@
     stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
   }
 
+  /** Scales the graph down to fit the window (never above 100%, never below 20%) and centres it. */
+  function fit() {
+    const svg = stage.querySelector('svg');
+    const r = viewport.getBoundingClientRect();
+    if (!svg || r.width === 0 || r.height === 0) {
+      view.x = MARGIN;
+      view.y = MARGIN;
+      view.scale = 1;
+      apply();
+      return;
+    }
+    stage.style.transform = 'none';
+    const box = svg.getBoundingClientRect();
+    const w = box.width || 1;
+    const h = box.height || 1;
+    view.scale = Math.max(0.2, Math.min(1, (r.width - 2 * MARGIN) / w, (r.height - 2 * MARGIN) / h));
+    // Centre what fits; a graph still too large at 20% starts at the top left corner.
+    view.x = Math.max(MARGIN, (r.width - w * view.scale) / 2);
+    view.y = Math.max(MARGIN, (r.height - h * view.scale) / 2);
+    apply();
+  }
+
   function zoom(factor, cx, cy) {
     const next = Math.min(4, Math.max(0.1, view.scale * factor));
     const k = next / view.scale;
@@ -173,12 +206,7 @@
   };
   document.getElementById('zoomIn').addEventListener('click', () => zoom(1.2, ...center()));
   document.getElementById('zoomOut').addEventListener('click', () => zoom(1 / 1.2, ...center()));
-  document.getElementById('reset').addEventListener('click', () => {
-    view.x = 16;
-    view.y = 16;
-    view.scale = 1;
-    apply();
-  });
+  document.getElementById('reset').addEventListener('click', fit);
   document.getElementById('showAll').addEventListener('click', () => {
     vscode.postMessage({ type: 'viewAction', action: 'showAll' });
   });

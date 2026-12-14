@@ -97,7 +97,7 @@ export class WebviewCanvas implements IGraphCanvas {
   <div class="tools">
     <button id="zoomOut" title="Zoom out">−</button>
     <button id="zoomIn" title="Zoom in">+</button>
-    <button id="reset" title="Reset view">Reset</button>
+    <button id="reset" title="Fit the graph into the window">Fit</button>
     <button id="showAll" title="Show the whole graph">Show all</button>
   </div>
 </header>
