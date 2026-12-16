@@ -5,8 +5,8 @@ export type Highlight = 'impacted' | 'selected' | 'target' | 'missing';
 
 export interface LayoutOptions {
   title?: string;
-  /** Collapse Microsoft apps into one node. */
-  hideMicrosoftApps: boolean;
+  /** Publishers (lower case) whose apps are shown as one node; the focus and highlighted apps stay visible. */
+  collapsedPublishers?: ReadonlySet<string>;
   /** Show only the neighbourhood of this app key. */
   focusKey?: string;
   /** Levels up and down from focusKey (default 2). */
@@ -17,13 +17,18 @@ export interface LayoutOptions {
 }
 
 export interface LayoutNodeInfo {
-  /** App key (id@version), or `microsoft` for the collapsed platform node. */
+  /** App key (id@version), or `publisher:<name in lower case>` for a collapsed publisher. */
   key: string;
   name: string;
   version: string;
   publisher: string;
   installed: boolean;
+  /** Set on a collapsed publisher's node: how many apps it stands for. */
+  collapsedCount?: number;
 }
+
+/** Layout key of the node that stands for a collapsed publisher's apps. */
+export const publisherKey = (publisher: string): string => `publisher:${publisher.trim().toLowerCase()}`;
 
 export interface MermaidLayoutResult {
   kind: 'mermaid';

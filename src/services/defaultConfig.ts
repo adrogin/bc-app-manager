@@ -39,7 +39,6 @@ export function sampleEnvironment(kind: EnvironmentKind, newId: () => string = r
 export const DEFAULT_SETTINGS: Readonly<Record<string, unknown>> = {
   defaultCredentialProvider: 'vscode-secret-storage',
   dependencyResolvers: ['symbolManifest'],
-  'graph.hideMicrosoftApps': true,
   protectedApps: [],
   dryRun: false,
 };

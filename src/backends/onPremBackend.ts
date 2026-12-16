@@ -1,5 +1,6 @@
 import { AppIdentity, AppInfo, AppScope, BcOperation, EnvironmentConfig, OnPremEnvironmentConfig } from '../domain/types';
 import { BcError } from '../errors';
+import { describeShape, text } from './apiValues';
 import { httpRequest } from './http';
 import { BackendContext, IBcBackend, OperationHandle, OperationStatus } from './types';
 
@@ -42,19 +43,32 @@ export class OnPremBackend implements IBcBackend {
   }
 
   async listApps(env: EnvironmentConfig, signal?: AbortSignal): Promise<AppInfo[]> {
-    const res = await this.automation<{ value: AutomationExtension[] }>(env, 'GET', 'extensions', signal);
-    return res.value.map(x => ({
-      id: x.id,
-      packageId: x.packageId,
-      name: x.displayName,
-      publisher: x.publisher,
-      version: `${x.versionMajor}.${x.versionMinor}.${x.versionBuild}.${x.versionRevision}`,
-      state: x.isInstalled ? 'installed' : 'publishedOnly',
-      scope: mapScope(x.publishedAs),
-      isMicrosoft: x.publisher.toLowerCase() === 'microsoft',
-      dependencies: [],
-      dependencySource: 'unknown',
-    }));
+    const res = await this.automation<{ value?: AutomationExtension[] }>(env, 'GET', 'extensions', signal);
+    if (!Array.isArray(res?.value)) {
+      throw new BcError('operationFailed', `Unexpected extension list from the Automation API (${describeShape(res)}).`);
+    }
+    const apps: AppInfo[] = [];
+    for (const x of res.value) {
+      const id = text(x?.id);
+      if (!id) {
+        this.ctx.log.warn(`[${env.name}] Skipped an extension without an id in the Automation API response (${describeShape(x)}).`);
+        continue;
+      }
+      const publisher = text(x.publisher);
+      apps.push({
+        id,
+        packageId: text(x.packageId) || undefined,
+        name: text(x.displayName) || id,
+        publisher,
+        version: [x.versionMajor, x.versionMinor, x.versionBuild, x.versionRevision].map(v => text(v) || '0').join('.'),
+        state: x.isInstalled ? 'installed' : 'publishedOnly',
+        scope: mapScope(x.publishedAs),
+        isMicrosoft: publisher.toLowerCase() === 'microsoft',
+        dependencies: [],
+        dependencySource: 'unknown',
+      });
+    }
+    return apps;
   }
 
   async install(env: EnvironmentConfig, app: AppInfo): Promise<OperationHandle> {

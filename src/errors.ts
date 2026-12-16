@@ -33,6 +33,20 @@ export class BcError extends Error {
   }
 }
 
+/**
+ * For the log: the message, plus the stack trace when the error is not a BcError (a BcError is an expected
+ * failure with a complete message; anything else is likely a bug, and the stack shows where).
+ */
+export function errorLogText(e: unknown): string {
+  const message = errorMessage(e);
+  if (e instanceof Error && !(e instanceof BcError) && e.stack) {
+    // The stack starts with "Name: message"; keep only the frames.
+    const frames = e.stack.split('\n').filter(l => /^\s+at /.test(l)).join('\n');
+    return frames ? `${message}\n${frames}` : message;
+  }
+  return message;
+}
+
 export function errorMessage(e: unknown): string {
   if (e instanceof BcError && e.requirements.length > 0) {
     const reqs = e.requirements.map(r => `${r.name} ${r.version} (${r.type})`).join(', ');

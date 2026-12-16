@@ -29,7 +29,8 @@
     uninstall: 'Uninstall...',
     uninstallDeleteData: 'Uninstall and delete data...',
     unpublish: 'Unpublish...',
-    toggleMicrosoft: 'Show or hide Microsoft apps',
+    collapsePublisher: n => `Collapse ${n.publisher || 'Unknown publisher'} apps`,
+    expandPublisher: n => `Expand ${n.publisher || 'Unknown publisher'} apps`,
     showAll: 'Show the whole graph',
   };
 
@@ -55,7 +56,7 @@
       }
       stage.innerHTML = svg;
       bindNodes();
-      // A new set of nodes (focus, Show all, Microsoft toggle) is fitted into the window; a re-render of
+      // A new set of nodes (focus, Show all, collapse or expand) is fitted into the window; a re-render of
       // the same nodes (highlights while confirming an operation) keeps the user's pan and zoom.
       const key = Object.keys(nodes).sort().join('|');
       if (key !== shownKey) {
@@ -83,13 +84,18 @@
       el.classList.add('clickable');
       const tip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
       const n = nodes[id];
-      tip.textContent = n.publisher ? `${n.name} ${n.version}\n${n.publisher}` : n.name;
+      tip.textContent =
+        n.collapsedCount !== undefined
+          ? `${n.collapsedCount} app(s) by ${n.publisher || 'unknown publisher'}; click to expand`
+          : n.publisher
+            ? `${n.name} ${n.version}\n${n.publisher}`
+            : n.name;
       el.appendChild(tip);
       el.addEventListener('click', ev => {
         ev.stopPropagation();
         const list = actions[id] || [];
-        if (list.includes('toggleMicrosoft')) {
-          vscode.postMessage({ type: 'nodeAction', id, action: 'toggleMicrosoft' });
+        if (list.includes('expandPublisher')) {
+          vscode.postMessage({ type: 'nodeAction', id, action: 'expandPublisher' });
         } else if (list.includes('focus')) {
           vscode.postMessage({ type: 'nodeAction', id, action: 'focus' });
         }
@@ -114,7 +120,8 @@
     menu.appendChild(head);
     for (const a of list) {
       const b = document.createElement('button');
-      b.textContent = LABELS[a] || a;
+      const label = LABELS[a];
+      b.textContent = typeof label === 'function' ? label(nodes[id]) : label || a;
       if (a === 'uninstall' || a === 'uninstallDeleteData' || a === 'unpublish') {
         b.className = 'danger';
       }

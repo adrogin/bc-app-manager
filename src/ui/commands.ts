@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { EnvironmentConfig } from '../domain/types';
-import { errorMessage } from '../errors';
+import { errorLogText, errorMessage } from '../errors';
 import { GraphPresenter } from '../graph/presenter';
 import { CatalogService } from '../services/catalogService';
 import { EnvironmentService } from '../services/environmentService';
@@ -26,7 +26,7 @@ export function registerCommands(d: Deps): vscode.Disposable[] {
       try {
         await fn(...args);
       } catch (e) {
-        d.log.error(`${id}: ${errorMessage(e)}`);
+        d.log.error(`${id}: ${errorLogText(e)}`);
         const choice = await vscode.window.showErrorMessage(errorMessage(e), 'Show Log');
         if (choice) {
           d.log.show();

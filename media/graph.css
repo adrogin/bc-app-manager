@@ -54,6 +54,7 @@ header {
 .sw.unresolved { background: transparent; border: 1px dashed var(--g-fg); }
 .sw.missing { background: color-mix(in srgb, var(--g-orange) 18%, var(--g-bg)); border: 1px dashed var(--g-orange); }
 .sw.target { background: color-mix(in srgb, var(--g-red) 45%, var(--g-bg)); border: 2px solid var(--g-red); }
+.sw.collapsed { background: color-mix(in srgb, var(--g-muted) 22%, var(--g-bg)); border: 2px solid var(--g-muted); }
 .sw.impacted { background: color-mix(in srgb, var(--g-red) 18%, var(--g-bg)); border: 2px solid var(--g-red); }
 #viewport { flex: 1; overflow: hidden; position: relative; cursor: grab; }
 #viewport.dragging { cursor: grabbing; }
@@ -79,7 +80,7 @@ g.node.clickable { cursor: pointer; }
 #stage g.node.notInstalled > .label-container { fill: var(--g-bg) !important; stroke: var(--g-muted) !important; }
 #stage g.node.notInstalled .nodeLabel { color: var(--g-muted) !important; }
 #stage g.node.missing > .label-container { fill: color-mix(in srgb, var(--g-orange) 18%, var(--g-bg)) !important; stroke: var(--g-orange) !important; stroke-dasharray: 3 3 !important; }
-#stage g.node.microsoft > .label-container { fill: color-mix(in srgb, var(--g-muted) 22%, var(--g-bg)) !important; stroke: var(--g-muted) !important; }
+#stage g.node.collapsed > .label-container { fill: color-mix(in srgb, var(--g-muted) 22%, var(--g-bg)) !important; stroke: var(--g-muted) !important; stroke-width: 2px !important; }
 /* Dependencies unknown: keeps the state's colours */
 #stage g.node.unresolved > .label-container { stroke-dasharray: 6 3 !important; }
 /* Highlights while confirming an operation */

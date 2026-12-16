@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { LayoutResult } from './layout';
 
-export type NodeAction = 'focus' | 'install' | 'uninstall' | 'uninstallDeleteData' | 'unpublish' | 'toggleMicrosoft' | 'showAll';
+export type NodeAction = 'focus' | 'install' | 'uninstall' | 'uninstallDeleteData' | 'unpublish' | 'collapsePublisher' | 'expandPublisher' | 'showAll';
 
 export interface CanvasContent {
   environmentId: string;

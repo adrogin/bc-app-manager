@@ -106,6 +106,7 @@ export class WebviewCanvas implements IGraphCanvas {
   <span class="sw notInstalled"></span>published only
   <span class="sw unresolved"></span>dependencies unknown
   <span class="sw missing"></span>missing dependency
+  <span class="sw collapsed"></span>collapsed publisher
   <span class="sw target"></span>target
   <span class="sw impacted"></span>impacted
 </div>

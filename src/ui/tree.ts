@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { DependencyGraph, GraphNode } from '../domain/dependencyGraph';
 import { isProtected } from '../domain/planner';
+import { groupByPublisher } from '../domain/publisherGroups';
 import { BcOperation, EnvironmentConfig } from '../domain/types';
 import { CatalogService } from '../services/catalogService';
 import { EnvironmentService } from '../services/environmentService';
@@ -72,8 +73,9 @@ class FolderItem extends vscode.TreeItem {
     readonly children: () => vscode.TreeItem[],
     id: string,
     icon: string,
+    state = vscode.TreeItemCollapsibleState.Collapsed,
   ) {
-    super(label, vscode.TreeItemCollapsibleState.Collapsed);
+    super(label, state);
     this.id = id;
     this.iconPath = new vscode.ThemeIcon(icon);
     this.contextValue = 'folder';
@@ -175,11 +177,17 @@ export class EnvironmentsTree implements vscode.TreeDataProvider<vscode.TreeItem
     }
     const nodes = [...graph.nodes.values()].filter(n => !n.missing).sort(byPublisherName);
     const caps = this.safeCaps(env);
-    const ms = nodes.filter(n => n.app.isMicrosoft);
-    out.push(...nodes.filter(n => !n.app.isMicrosoft).map(n => this.appItem(env, graph, n, caps)));
-    if (ms.length > 0) {
+    // One folder per publisher; other publishers' folders start expanded, Microsoft's (usually large) collapsed.
+    for (const group of groupByPublisher(nodes)) {
       out.push(
-        new FolderItem(env.id, `Microsoft (${ms.length})`, () => ms.map(n => this.appItem(env, graph, n, caps)), `ms:${env.id}`, 'library'),
+        new FolderItem(
+          env.id,
+          `${group.publisher || 'Unknown publisher'} (${group.nodes.length})`,
+          () => group.nodes.map(n => this.appItem(env, graph, n, caps)),
+          `pub:${env.id}:${group.publisher.toLowerCase()}`,
+          group.isMicrosoft ? 'library' : 'organization',
+          group.isMicrosoft ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.Expanded,
+        ),
       );
     }
     const missing = [...graph.nodes.values()].filter(n => n.missing);

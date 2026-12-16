@@ -3,7 +3,7 @@ import { Logger } from '../backends/http';
 import { IBcBackend } from '../backends/types';
 import { OperationPlan, planInstall, PlannerOptions, planPublish, planUninstall, planUnpublish } from '../domain/planner';
 import { EnvironmentConfig } from '../domain/types';
-import { errorMessage } from '../errors';
+import { errorLogText, errorMessage } from '../errors';
 import { GraphPresenter } from '../graph/presenter';
 import { manifestToAppInfo, readAppManifest } from '../resolvers/appPackage';
 import { CatalogService } from '../services/catalogService';
@@ -90,7 +90,7 @@ export class Operations {
           await this.executor.wait(handle, env, backend, token);
           void vscode.window.showInformationMessage(`App ${appId.trim()} installed in "${env.name}".`);
         } catch (e) {
-          this.log.error(`[${env.name}] install ${appId} failed: ${errorMessage(e)}`);
+          this.log.error(`[${env.name}] install ${appId} failed: ${errorLogText(e)}`);
           void this.showError(`Install failed: ${errorMessage(e)}`);
         }
       },

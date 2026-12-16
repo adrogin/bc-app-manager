@@ -1,5 +1,6 @@
 import { AppIdentity, AppInfo, AppScope, AppState, BcOperation, EnvironmentConfig, SaaSEnvironmentConfig } from '../domain/types';
 import { BcError, RequirementInfo } from '../errors';
+import { describeShape, firstText, text } from './apiValues';
 import { httpRequest } from './http';
 import { BackendContext, IBcBackend, OperationHandle, OperationStatus } from './types';
 
@@ -47,19 +48,34 @@ export class SaaSBackend implements IBcBackend {
   }
 
   async listApps(env: EnvironmentConfig, signal?: AbortSignal): Promise<AppInfo[]> {
-    const res = await this.admin<{ value: AdminApp[] }>(env, 'GET', '/apps', undefined, signal);
-    return res.value.map(a => ({
-      id: a.appId,
-      name: a.name,
-      publisher: a.publisher,
-      version: a.version,
-      state: mapState(a.state),
-      scope: mapScope(a.appType),
-      isMicrosoft: a.publisher.toLowerCase() === 'microsoft',
-      canBeUninstalled: a.canBeUninstalled,
-      dependencies: [],
-      dependencySource: 'unknown',
-    }));
+    const res = await this.admin<{ value?: AdminApp[] }>(env, 'GET', '/apps', undefined, signal);
+    if (!Array.isArray(res?.value)) {
+      throw new BcError('operationFailed', `Unexpected app list from the Admin Center API (${describeShape(res)}).`);
+    }
+    const apps: AppInfo[] = [];
+    for (const raw of res.value) {
+      const a = (raw ?? {}) as unknown as Record<string, unknown>;
+      // Documented as appId; accept id as well, since response shapes have differed between API versions.
+      const id = firstText(a, 'appId', 'id');
+      if (!id) {
+        this.ctx.log.warn(`[${env.name}] Skipped an app without an id in the Admin Center API response (${describeShape(raw)}).`);
+        continue;
+      }
+      const publisher = text(a.publisher);
+      apps.push({
+        id,
+        name: text(a.name) || id,
+        publisher,
+        version: text(a.version),
+        state: mapState(text(a.state)),
+        scope: mapScope(text(a.appType)),
+        isMicrosoft: publisher.toLowerCase() === 'microsoft',
+        canBeUninstalled: typeof a.canBeUninstalled === 'boolean' ? a.canBeUninstalled : undefined,
+        dependencies: [],
+        dependencySource: 'unknown',
+      });
+    }
+    return apps;
   }
 
   async install(env: EnvironmentConfig, app: AppInfo): Promise<OperationHandle> {

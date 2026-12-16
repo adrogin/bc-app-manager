@@ -3,7 +3,7 @@ import { Logger } from '../backends/http';
 import { IBcBackend, OperationHandle } from '../backends/types';
 import { OperationPlan, PlanStep } from '../domain/planner';
 import { EnvironmentConfig } from '../domain/types';
-import { errorMessage } from '../errors';
+import { errorLogText, errorMessage } from '../errors';
 
 export interface StepResult {
   step: PlanStep;
@@ -53,7 +53,7 @@ export class Executor {
           results[i] = { step, status: 'succeeded' };
         } catch (e) {
           results[i] = { step, status: 'failed', message: errorMessage(e) };
-          this.log.error(`[${env.name}] ${label} failed: ${errorMessage(e)}`);
+          this.log.error(`[${env.name}] ${label} failed: ${errorLogText(e)}`);
           break;
         }
       }

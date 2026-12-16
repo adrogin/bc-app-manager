@@ -4,8 +4,8 @@ Manage Business Central apps across SaaS and OnPrem environments from VS Code: s
 
 ## Features
 
-- **Environments view**: SaaS and OnPrem environments, their apps, and per-app *Depends on* / *Used by* folders.
-- **Dependency graph**: Mermaid diagram in a webview. Click an app to focus on it, right-click for actions, scroll to zoom, drag to pan. A new view (focus, Show all) is fitted into the window; **Fit** does it again. Microsoft apps are collapsed into one node by default.
+- **Environments view**: SaaS and OnPrem environments, their apps grouped into one folder per publisher (Microsoft last and collapsed), and per-app *Depends on* / *Used by* folders.
+- **Dependency graph**: Mermaid diagram in a webview. Click an app to focus on it, right-click for actions, scroll to zoom, drag to pan. A new view (focus, Show all) is fitted into the window; **Fit** does it again. Right-click an app and choose **Collapse *Publisher* apps** to fold that publisher's apps into one box; right-click or click the box to expand it again.
 - **Impact-checked removals**: uninstall and unpublish first compute every dependent app, highlight them in the graph, and list them in execution order before asking for confirmation. Removing data, or anything in an environment tagged `prod`, also requires typing the environment name.
 - **Publish**: pick a `.app` file (or right-click one in the Explorer). Its manifest is checked against what the environment has.
 - **Dry run**: `bcExtMgr.dryRun` builds, highlights and logs plans without executing them.
@@ -38,7 +38,6 @@ No PowerShell, and nothing is installed in any environment.
 | `bcExtMgr.defaultCredentialProvider` | `vscode-secret-storage` | Also available: `environment-variables` (`BCEM_<ENVID>_<KIND>`) |
 | `bcExtMgr.dependencyResolvers` | `["symbolManifest"]` | Resolver order |
 | `bcExtMgr.graph.layoutEngine` / `bcExtMgr.graph.canvas` | `mermaid` / `vscode-webview` | Pluggable graph rendering |
-| `bcExtMgr.graph.hideMicrosoftApps` | `true` | Collapse Microsoft apps |
 | `bcExtMgr.protectedApps` | `[]` | App ids or publishers never removed; add `"Microsoft"` to protect all Microsoft apps |
 | `bcExtMgr.maxSnapshotAgeMinutes` | `5` | Refresh before planning if older |
 | `bcExtMgr.autoRefreshMinutes` | `0` | Background refresh (0 = off) |

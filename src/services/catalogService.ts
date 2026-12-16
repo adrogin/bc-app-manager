@@ -3,7 +3,7 @@ import { Logger } from '../backends/http';
 import { IBcBackend } from '../backends/types';
 import { DependencyGraph } from '../domain/dependencyGraph';
 import { AppDependencyRef, AppInfo, appKey, EnvironmentConfig, EnvironmentSnapshot } from '../domain/types';
-import { BcError, errorMessage, refreshEach } from '../errors';
+import { BcError, errorLogText, errorMessage, refreshEach } from '../errors';
 import { Registry } from '../registry';
 import { ManifestCache } from '../resolvers/symbolManifestResolver';
 import { IDependencyResolver } from '../resolvers/types';
@@ -168,7 +168,7 @@ export class CatalogService implements vscode.Disposable {
           message += ` Automatic refresh of this environment is paused until ${at} (${paused.timeouts} timeout(s) in a row); Refresh still runs it now.`;
         }
       }
-      this.log.error(`[${env.name}] refresh failed: ${message}`);
+      this.log.error(`[${env.name}] refresh failed: ${e instanceof BcError ? message : errorLogText(e)}`);
       this.setState(envId, { kind: 'error', message });
       throw e instanceof BcError && message !== errorMessage(e) ? new BcError(e.kind, message, e.status, e.requirements) : e;
     }

@@ -378,11 +378,6 @@
           "type": "string",
           "default": "vscode-webview"
         },
-        "bcExtMgr.graph.hideMicrosoftApps": {
-          "type": "boolean",
-          "default": true,
-          "description": "Collapse Microsoft apps into one node in the graph."
-        },
         "bcExtMgr.protectedApps": {
           "type": "array",
           "items": {

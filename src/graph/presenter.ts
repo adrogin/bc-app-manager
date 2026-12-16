@@ -9,7 +9,8 @@ import { Highlight, IGraphLayoutEngine, LayoutResult } from './layout';
 
 interface ViewState {
   focusKey?: string;
-  hideMicrosoft?: boolean;
+  /** Publishers (lower case) shown as one node each. */
+  collapsedPublishers?: ReadonlySet<string>;
   highlights?: Map<string, Highlight>;
 }
 
@@ -41,10 +42,8 @@ export class GraphPresenter implements vscode.Disposable {
     this.views.set(envId, view);
 
     const { engine, canvas } = this.pick();
-    const hideMicrosoft =
-      view.hideMicrosoft ?? vscode.workspace.getConfiguration('bcExtMgr.graph').get<boolean>('hideMicrosoftApps') ?? true;
     const layout = await engine.layout(graph, {
-      hideMicrosoftApps: hideMicrosoft,
+      collapsedPublishers: view.collapsedPublishers,
       focusKey: view.focusKey,
       highlights: view.highlights,
       clusterByPublisher: true,
@@ -102,7 +101,7 @@ export class GraphPresenter implements vscode.Disposable {
     }
     const view = this.views.get(envId) ?? {};
     const layout = await engine.layout(graph, {
-      hideMicrosoftApps: view.hideMicrosoft ?? true,
+      collapsedPublishers: view.collapsedPublishers,
       focusKey: view.focusKey,
       clusterByPublisher: true,
     });
@@ -141,8 +140,23 @@ export class GraphPresenter implements vscode.Disposable {
         return this.show(envId, { focusKey: key });
       case 'showAll':
         return this.show(envId, { focusKey: undefined });
-      case 'toggleMicrosoft':
-        return this.show(envId, { hideMicrosoft: !(view.hideMicrosoft ?? true) });
+      case 'collapsePublisher':
+      case 'expandPublisher': {
+        // From an app node the key is its app key; from a collapsed node it is `publisher:<name>`.
+        const publisher = key.startsWith('publisher:')
+          ? key.slice('publisher:'.length)
+          : this.catalog.graph(envId)?.get(key)?.app.publisher.trim().toLowerCase();
+        if (publisher === undefined) {
+          return;
+        }
+        const next = new Set(view.collapsedPublishers);
+        if (action === 'collapsePublisher') {
+          next.add(publisher);
+        } else {
+          next.delete(publisher);
+        }
+        return this.show(envId, { collapsedPublishers: next });
+      }
       case 'install':
         return void vscode.commands.executeCommand('bcExtMgr.installApp', { envId, key });
       case 'uninstall':
@@ -162,12 +176,12 @@ export class GraphPresenter implements vscode.Disposable {
   ): Record<string, NodeAction[]> {
     const out: Record<string, NodeAction[]> = {};
     for (const [id, info] of Object.entries(layout.nodes)) {
-      if (info.key === 'microsoft') {
-        out[id] = ['toggleMicrosoft'];
+      if (info.collapsedCount !== undefined) {
+        out[id] = ['expandPublisher'];
         continue;
       }
-      const list: NodeAction[] = ['focus'];
       const isMissing = info.key.endsWith('@missing');
+      const list: NodeAction[] = isMissing ? ['focus'] : ['focus', 'collapsePublisher'];
       if (!readOnly && !isMissing && !isProtectedKey(info.key)) {
         if (info.installed && caps.has('uninstall')) {
           list.push('uninstall');
