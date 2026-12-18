@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { environmentTarget, kindLabel } from '../domain/environment';
 import { EnvironmentConfig } from '../domain/types';
 import { errorLogText, errorMessage } from '../errors';
 import { GraphPresenter } from '../graph/presenter';
@@ -47,7 +48,7 @@ export function registerCommands(d: Deps): vscode.Disposable[] {
       return list[0];
     }
     const pick = await vscode.window.showQuickPick(
-      list.map(e => ({ label: e.name, description: e.kind === 'saas' ? `SaaS · ${e.environmentName}` : `OnPrem · ${e.baseUrl}`, env: e })),
+      list.map(e => ({ label: e.name, description: `${kindLabel(e)} · ${environmentTarget(e)}`, env: e })),
       { title: 'Business Central environment' },
     );
     return pick?.env;
@@ -67,7 +68,9 @@ export function registerCommands(d: Deps): vscode.Disposable[] {
   const setCredentials = async (env: EnvironmentConfig): Promise<void> => {
     const needed = envs.authStrategyFor(env).requiredCredentials(env);
     if (needed.length === 0) {
-      void vscode.window.showInformationMessage(`"${env.name}" uses interactive sign-in; no secret to store.`);
+      void vscode.window.showInformationMessage(
+        env.kind === 'container' ? `"${env.name}" is a container and needs no credentials.` : `"${env.name}" uses interactive sign-in; no secret to store.`,
+      );
       return;
     }
     const provider = envs.credentialProviderFor(env);
@@ -96,7 +99,9 @@ export function registerCommands(d: Deps): vscode.Disposable[] {
       if (!env) {
         return;
       }
-      await setCredentials(env);
+      if (env.kind !== 'container') {
+        await setCredentials(env);
+      }
       void refreshWithProgress(env).catch(() => undefined);
     }),
 

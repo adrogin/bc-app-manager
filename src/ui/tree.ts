@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { DependencyGraph, GraphNode } from '../domain/dependencyGraph';
+import { environmentTarget, kindLabel } from '../domain/environment';
 import { isProtected } from '../domain/planner';
 import { groupByPublisher } from '../domain/publisherGroups';
 import { BcOperation, EnvironmentConfig } from '../domain/types';
@@ -16,7 +17,7 @@ export class EnvItem extends vscode.TreeItem {
     super(env.name, vscode.TreeItemCollapsibleState.Collapsed);
     this.id = `env:${env.id}`;
     this.description = description;
-    this.iconPath = new vscode.ThemeIcon(error ? 'error' : env.kind === 'saas' ? 'cloud' : 'server-environment');
+    this.iconPath = new vscode.ThemeIcon(error ? 'error' : env.kind === 'saas' ? 'cloud' : env.kind === 'container' ? 'vm' : 'server-environment');
     const flags = [...caps].map(c => `can${c[0].toUpperCase()}${c.slice(1)}`);
     if (env.readOnly) {
       flags.length = 0;
@@ -24,7 +25,7 @@ export class EnvItem extends vscode.TreeItem {
     this.contextValue = ['environment', env.kind, ...flags].join(' ');
     this.tooltip = new vscode.MarkdownString(
       [
-        `**${env.name}** (${env.kind === 'saas' ? `SaaS: ${env.environmentName}` : `OnPrem: ${env.baseUrl}/${env.serverInstance}`})`,
+        `**${env.name}** (${kindLabel(env)}: ${environmentTarget(env)})`,
         env.tags?.length ? `Tags: ${env.tags.join(', ')}` : '',
         env.readOnly ? 'Read-only' : '',
         error ? `Error: ${error}` : '',
@@ -145,7 +146,7 @@ export class EnvironmentsTree implements vscode.TreeDataProvider<vscode.TreeItem
     } else if (snap) {
       parts.push(`${snap.apps.length} apps · ${age(snap.retrievedAt)}`);
     } else {
-      parts.push(env.kind === 'saas' ? 'SaaS' : 'OnPrem');
+      parts.push(kindLabel(env));
     }
     return new EnvItem(env, parts.join(' · '), caps, state.kind === 'error' ? state.message : undefined);
   }

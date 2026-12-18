@@ -34,7 +34,15 @@ export interface OnPremEnvironmentConfig extends EnvironmentBase {
   userName?: string;
 }
 
-export type EnvironmentConfig = SaaSEnvironmentConfig | OnPremEnvironmentConfig;
+/** A Business Central container on this machine, managed with the BcContainerHelper PowerShell module. */
+export interface ContainerEnvironmentConfig extends EnvironmentBase {
+  kind: 'container';
+  containerName: string;
+  /** Defaults to "default". */
+  tenant?: string;
+}
+
+export type EnvironmentConfig = SaaSEnvironmentConfig | OnPremEnvironmentConfig | ContainerEnvironmentConfig;
 
 export interface AppIdentity {
   /** App GUID from app.json. */
@@ -54,7 +62,7 @@ export interface AppDependencyRef {
 
 export type AppState = 'installed' | 'publishedOnly' | 'updatePending' | 'updating';
 export type AppScope = 'global' | 'tenant' | 'dev';
-export type DependencySource = 'symbolManifest' | 'appFile' | 'unknown';
+export type DependencySource = 'symbolManifest' | 'appFile' | 'server' | 'unknown';
 
 export interface AppInfo extends AppIdentity {
   /** OnPrem Automation API package id, needed for bound actions. */
@@ -64,6 +72,8 @@ export interface AppInfo extends AppIdentity {
   isMicrosoft: boolean;
   /** Reported by the Admin Center API; undefined when the backend does not say. */
   canBeUninstalled?: boolean;
+  /** Data of an older version exists, so installing this version means running its data upgrade. */
+  needsDataUpgrade?: boolean;
   dependencies: AppDependencyRef[];
   dependencySource: DependencySource;
 }

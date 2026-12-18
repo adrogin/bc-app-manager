@@ -8,6 +8,16 @@ export const SAMPLE_TAG = 'sample';
 export type EnvironmentKind = EnvironmentConfig['kind'];
 
 export function sampleEnvironment(kind: EnvironmentKind, newId: () => string = randomUUID): EnvironmentConfig {
+  if (kind === 'container') {
+    return {
+      id: newId(),
+      name: 'Container (edit me)',
+      kind: 'container',
+      containerName: 'bcserver',
+      tenant: 'default',
+      tags: [SAMPLE_TAG],
+    };
+  }
   return kind === 'saas'
     ? {
         id: newId(),

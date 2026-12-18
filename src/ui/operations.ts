@@ -201,7 +201,9 @@ export class Operations {
       notes.push(
         env.kind === 'saas'
           ? 'The app is uploaded through the Admin Center API (pteInstall) and installed immediately. This accepts the license terms (EULA) on your behalf, as the API requires.'
-          : 'The app is published in dev scope through the developer endpoint, synchronized and installed.',
+          : env.kind === 'container'
+            ? 'The app is published in tenant scope with BcContainerHelper, without checking its signature, then synchronized and installed or upgraded. Publishing it from VS Code (F5) afterwards may be refused until it is unpublished.'
+            : 'The app is published in dev scope through the developer endpoint, synchronized and installed.',
       );
     }
     if (req.deleteData) {

@@ -121,6 +121,27 @@ export class BasicAuth implements IAuthStrategy {
   }
 }
 
+/** Containers are reached through PowerShell as the signed-in Windows user: no credentials at all. */
+export class NoAuth implements IAuthStrategy {
+  readonly id = 'none';
+
+  canHandle(env: EnvironmentConfig): boolean {
+    return env.kind === 'container';
+  }
+
+  requiredCredentials() {
+    return [];
+  }
+
+  async getAuthHeaders(): Promise<Record<string, string>> {
+    return {};
+  }
+
+  async signOut(): Promise<void> {
+    // Nothing to sign out of.
+  }
+}
+
 /**
  * OnPrem Windows authentication with explicit credentials: NTLMv2 with DOMAIN\user and a stored password.
  * Single sign-on as the logged-on user would need SSPI through a native module and is not included.
