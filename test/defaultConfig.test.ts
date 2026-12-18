@@ -20,7 +20,7 @@ describe('default configuration', () => {
     }
   });
 
-  for (const kind of ['saas', 'onprem'] as const) {
+  for (const kind of ['saas', 'onprem', 'container'] as const) {
     it(`the ${kind} sample has the required fields and the sample tag`, () => {
       const required = props['bcExtMgr.environments'].items?.required ?? [];
       const e = sampleEnvironment(kind, ids);

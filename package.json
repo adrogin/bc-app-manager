@@ -44,7 +44,7 @@
     "viewsWelcome": [
       {
         "view": "bcExtMgr.environments",
-        "contents": "No Business Central environments configured.\n[Add Environment](command:bcExtMgr.addEnvironment)\n[Initialize Configuration](command:bcExtMgr.initializeConfiguration)\nAdds a sample SaaS or OnPrem environment to settings.json and opens it for editing."
+        "contents": "No Business Central environments configured.\n[Add Environment](command:bcExtMgr.addEnvironment)\n[Initialize Configuration](command:bcExtMgr.initializeConfiguration)\nAdds a sample SaaS, OnPrem or container environment to settings.json and opens it for editing."
       }
     ],
     "commands": [
@@ -193,12 +193,12 @@
         },
         {
           "command": "bcExtMgr.setCredential",
-          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment (saas|onprem)/",
           "group": "2_conn@2"
         },
         {
           "command": "bcExtMgr.signOut",
-          "when": "view == bcExtMgr.environments && viewItem =~ /^environment/",
+          "when": "view == bcExtMgr.environments && viewItem =~ /^environment (saas|onprem)/",
           "group": "2_conn@3"
         },
         {
@@ -289,7 +289,8 @@
                 "type": "string",
                 "enum": [
                   "saas",
-                  "onprem"
+                  "onprem",
+                  "container"
                 ]
               },
               "credentialProvider": {
@@ -321,6 +322,10 @@
               },
               "clientId": {
                 "type": "string"
+              },
+              "containerName": {
+                "type": "string",
+                "description": "Container: name of a Business Central container on this machine, managed with BcContainerHelper."
               },
               "baseUrl": {
                 "type": "string",

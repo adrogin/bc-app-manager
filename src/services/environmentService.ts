@@ -94,7 +94,9 @@ export class EnvironmentService implements vscode.Disposable {
       const detail =
         env.kind === 'onprem'
           ? `authType "${env.authType}" is not supported yet; use UserPassword or Windows, or register an auth strategy through the extension API.`
-          : `authFlow "${env.authFlow}" is not supported.`;
+          : env.kind === 'saas'
+            ? `authFlow "${env.authFlow}" is not supported.`
+            : 'no auth strategy is registered for containers.';
       throw new BcError('notSupported', `Cannot authenticate to "${env.name}": ${detail}`);
     }
     return strategy;
