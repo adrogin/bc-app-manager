@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { BcExtMgrApi } from './api';
+import { ContainerBackend } from './backends/containerBackend';
 import { OnPremBackend } from './backends/onPremBackend';
 import { SaaSBackend } from './backends/saasBackend';
 import { BackendContext, IBcBackend } from './backends/types';
@@ -8,7 +9,8 @@ import { IGraphLayoutEngine } from './graph/layout';
 import { MermaidLayoutEngine } from './graph/mermaidLayout';
 import { GraphPresenter } from './graph/presenter';
 import { WebviewCanvas } from './graph/webviewCanvas';
-import { BasicAuth, ClientCredentialsAuth, VsCodeMicrosoftAuth, WindowsNtlmAuth } from './providers/auth/strategies';
+import { PowerShellHosts } from './powershell/host';
+import { BasicAuth, ClientCredentialsAuth, NoAuth, VsCodeMicrosoftAuth, WindowsNtlmAuth } from './providers/auth/strategies';
 import { IAuthStrategy } from './providers/auth/types';
 import { EnvVarCredentialProvider } from './providers/credentials/envVarProvider';
 import { SecretStorageCredentialProvider } from './providers/credentials/secretStorageProvider';
@@ -51,8 +53,10 @@ export function activate(context: vscode.ExtensionContext): BcExtMgrApi {
   // v1 implementations.
   const secretStorage = new SecretStorageCredentialProvider(context.secrets);
   const webview = new WebviewCanvas(context.extensionUri);
+  const powerShell = new PowerShellHosts({ scriptPath: context.asAbsolutePath('powershell/containerHost.ps1'), log });
   context.subscriptions.push(
     log,
+    powerShell,
     envs,
     catalog,
     secretStorage,
@@ -62,8 +66,10 @@ export function activate(context: vscode.ExtensionContext): BcExtMgrApi {
     authStrategies.register(new ClientCredentialsAuth()),
     authStrategies.register(new BasicAuth()),
     authStrategies.register(new WindowsNtlmAuth()),
+    authStrategies.register(new NoAuth()),
     backends.register(new SaaSBackend(backendCtx)),
     backends.register(new OnPremBackend(backendCtx)),
+    backends.register(new ContainerBackend(powerShell, backendCtx)),
     resolvers.register(new SymbolManifestResolver(catalog.manifestCache, () => config().get<number>('concurrency') ?? 4)),
     engines.register(new MermaidLayoutEngine()),
     canvases.register(webview),

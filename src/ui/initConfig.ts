@@ -34,7 +34,7 @@ export async function initializeConfiguration(): Promise<void> {
   // Select the new entry's name so it can be typed over.
   revealText(await openSettingsFile(target), plan.added.name, `"${plan.added.id}"`);
   vscode.window.showInformationMessage(
-    `Added "${plan.added.name}". Replace the sample values, then use BC: Set Credential for it.`,
+    `Added "${plan.added.name}". Replace the sample values${kind === 'container' ? '.' : ', then use BC: Set Credential for it.'}`,
   );
 }
 
@@ -43,6 +43,7 @@ async function pickKind(): Promise<EnvironmentKind | undefined> {
     [
       { label: 'Microsoft cloud sandbox', detail: 'Business Central online (SaaS), through the Admin Center API', envKind: 'saas' as const },
       { label: 'Your own server', detail: 'Business Central on-premises, through the Automation API and developer endpoint', envKind: 'onprem' as const },
+      { label: 'Local container', detail: 'Business Central in a Docker container on this machine, through BcContainerHelper (PowerShell)', envKind: 'container' as const },
     ],
     { title: 'Initialize Configuration', placeHolder: 'Select server', ignoreFocusOut: true },
   );

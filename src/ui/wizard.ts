@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import * as vscode from 'vscode';
-import { EnvironmentConfig, OnPremEnvironmentConfig, SaaSEnvironmentConfig } from '../domain/types';
+import { ContainerEnvironmentConfig, EnvironmentConfig, OnPremEnvironmentConfig, SaaSEnvironmentConfig } from '../domain/types';
+import { CONTAINER_NAME, ContainerInfo, listBcContainers } from '../powershell/docker';
 import { EnvironmentService } from '../services/environmentService';
 
 /** Multi-step input for a new environment. Returns undefined when cancelled. */
@@ -9,13 +10,14 @@ export async function addEnvironmentWizard(envs: EnvironmentService): Promise<En
     [
       { label: 'SaaS', description: 'Business Central online (Admin Center API)', value: 'saas' as const },
       { label: 'OnPrem', description: 'Business Central server (Automation API and developer endpoint)', value: 'onprem' as const },
+      { label: 'Local container', description: 'Docker container on this machine (BcContainerHelper, PowerShell)', value: 'container' as const },
     ],
     { title: 'Add Environment (1/3): kind', ignoreFocusOut: true },
   );
   if (!kind) {
     return undefined;
   }
-  const env = kind.value === 'saas' ? await saas() : await onPrem();
+  const env = kind.value === 'saas' ? await saas() : kind.value === 'onprem' ? await onPrem() : await container();
   if (!env) {
     return undefined;
   }
@@ -143,16 +145,47 @@ async function onPrem(): Promise<OnPremEnvironmentConfig | undefined> {
   };
 }
 
+async function container(): Promise<ContainerEnvironmentConfig | undefined> {
+  const found = await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title: 'Looking for Business Central containers' },
+    () => listBcContainers().catch((): ContainerInfo[] => []),
+  );
+  let containerName: string | undefined;
+  if (found.length > 0) {
+    const other = 'Enter a name...';
+    const pick = await vscode.window.showQuickPick(
+      [...found.map(c => ({ label: c.name, description: c.running ? 'running' : 'stopped' })), { label: other, description: '' }],
+      { title: 'Add Environment (2/3): container', ignoreFocusOut: true },
+    );
+    if (!pick) {
+      return undefined;
+    }
+    containerName = pick.label === other ? undefined : pick.label;
+  }
+  containerName ??= await ask('Container name', 'bcserver', false, v => (CONTAINER_NAME.test(v) ? undefined : 'Not a valid container name'));
+  const name = containerName && (await ask('Display name', containerName, false, undefined, containerName));
+  if (!containerName || !name) {
+    return undefined;
+  }
+  const tenant = await ask('Tenant (optional; leave empty for "default")', 'default', true);
+  if (tenant === undefined) {
+    return undefined;
+  }
+  return { id: randomUUID(), kind: 'container', name, containerName, tenant: tenant || undefined };
+}
+
 async function ask(
   prompt: string,
   placeHolder: string,
   optional = false,
   validate?: (v: string) => string | undefined,
+  value?: string,
 ): Promise<string | undefined> {
   const v = await vscode.window.showInputBox({
     title: 'Add Environment',
     prompt,
     placeHolder,
+    value,
     ignoreFocusOut: true,
     validateInput: v => (!optional && !v.trim() ? 'Required' : v.trim() && validate ? validate(v.trim()) : undefined),
   });
